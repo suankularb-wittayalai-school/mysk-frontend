@@ -21,35 +21,55 @@ const AllergiesField: StylableFC<{
 
   const [allergyField, setAllergyField] = useState("");
 
+  function addEntry(value: string) {
+    const entry = value.trim();
+    if (!entry || allergies.includes(entry)) return;
+    onChange([...allergies, entry]);
+  }
+
+  function commitEntry() {
+    addEntry(allergyField);
+    setAllergyField("");
+  }
+
   return (
-    <ChipField
-      label={label || t("general.allergies")}
-      helperMsg={t("general.allergies_helper")}
-      value={allergyField}
-      onChange={setAllergyField}
-      onNewEntry={(value) => onChange([...allergies, value])}
-      onDeleteLast={() => onChange(allergies.slice(0, -1))}
-      entrySeparators={[",", ";"]}
-      style={style}
-      className={className}
+    <div
+      style={{ display: "contents" }}
+      onBlur={(event) => {
+        const nextTarget = event.relatedTarget as Node | null;
+        if (nextTarget && event.currentTarget.contains(nextTarget)) return;
+        commitEntry();
+      }}
     >
-      <ChipSet>
-        {allergies.map((allergy: string) => (
-          <InputChip
-            key={allergy}
-            onDelete={() =>
-              onChange(
-                allergies.filter(
-                  (mapAllergy: string) => allergy !== mapAllergy,
-                ),
-              )
-            }
-          >
-            {allergy}
-          </InputChip>
-        ))}
-      </ChipSet>
-    </ChipField>
+      <ChipField
+        label={label || t("general.allergies")}
+        helperMsg={t("general.allergies_helper")}
+        value={allergyField}
+        onChange={setAllergyField}
+        onNewEntry={addEntry}
+        onDeleteLast={() => onChange(allergies.slice(0, -1))}
+        entrySeparators={[",", ";"]}
+        style={style}
+        className={className}
+      >
+        <ChipSet>
+          {allergies.map((allergy: string) => (
+            <InputChip
+              key={allergy}
+              onDelete={() =>
+                onChange(
+                  allergies.filter(
+                    (mapAllergy: string) => allergy !== mapAllergy,
+                  ),
+                )
+              }
+            >
+              {allergy}
+            </InputChip>
+          ))}
+        </ChipSet>
+      </ChipField>
+    </div>
   );
 };
 
