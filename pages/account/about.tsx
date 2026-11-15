@@ -7,6 +7,7 @@ import PersonFields, {
 import SnackbarContext from "@/contexts/SnackbarContext";
 import getLoggedInPerson from "@/utils/backend/account/getLoggedInPerson";
 import createMySKClient from "@/utils/backend/mysk/createMySKClient";
+import useMySKClient from "@/utils/backend/mysk/useMySKClient";
 import { updatePerson } from "@/utils/backend/person/updatePerson";
 import getSubjectGroups from "@/utils/backend/subject/getSubjectGroups";
 import cn from "@/utils/helpers/cn";
@@ -47,6 +48,7 @@ const AboutYouPage: CustomPage<{
   const { setSnackbar } = useContext(SnackbarContext);
   const refreshProps = useRefreshProps();
   const supabase = useSupabaseClient();
+  const mysk = useMySKClient();
 
   const [nameChangeOpen, setNameChangeOpen] = useState(false);
 
@@ -135,7 +137,7 @@ const AboutYouPage: CustomPage<{
     if (!formOK) return;
     withLoading(
       async () => {
-        const { error } = await updatePerson(supabase, form, user);
+        const { error } = await updatePerson(supabase, mysk, form, user);
 
         if (error) {
           setSnackbar(<Snackbar>{t("common:snackbar.failure")}</Snackbar>);
