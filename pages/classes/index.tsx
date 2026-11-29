@@ -7,18 +7,17 @@ import LookupListSide from "@/components/lookup/LookupListSide";
 import LookupResultsList from "@/components/lookup/LookupResultsList";
 import getClassroomByID from "@/utils/backend/classroom/getClassroomByID";
 import getLookupClassrooms from "@/utils/backend/classroom/getLookupClassrooms";
+import createMySKClient from "@/utils/backend/mysk/createMySKClient";
 import useMySKClient from "@/utils/backend/mysk/useMySKClient";
 import classroomOfPerson from "@/utils/helpers/classroom/classroomOfPerson";
 import useListDetail from "@/utils/helpers/search/useListDetail";
 import useBreakpoint, { Breakpoint } from "@/utils/helpers/useBreakpoint";
-import { supabase } from "@/utils/supabase-backend";
 import { Classroom } from "@/utils/types/classroom";
 import { LangCode } from "@/utils/types/common";
 import { UserRole } from "@/utils/types/person";
 import { SplitLayout } from "@suankularb-components/react";
-import { useSupabaseClient } from "@supabase/auth-helpers-react";
 import { LayoutGroup } from "framer-motion";
-import { GetStaticProps, NextPage } from "next";
+import { GetServerSideProps, NextPage } from "next";
 import { serverSideTranslations } from "next-i18next/serverSideTranslations";
 import useTranslation from "next-translate/useTranslation";
 import Head from "next/head";
@@ -41,7 +40,6 @@ const ClassesPage: NextPage<{
   const { t } = useTranslation("classes/list");
   const { t: tx } = useTranslation("common");
 
-  const supabase = useSupabaseClient();
   const mysk = useMySKClient();
 
   const userClassroom =
@@ -61,7 +59,7 @@ const ClassesPage: NextPage<{
   } = useListDetail<Pick<Classroom, "id" | "number" | "main_room">, Classroom>(
     classrooms,
     (id) =>
-      getClassroomByID(supabase, id, {
+      getClassroomByID(mysk, id, {
         includeStudents:
           (mysk.user &&
             (mysk.user.is_admin || mysk.user.role !== UserRole.student)) ||
@@ -151,8 +149,12 @@ const ClassesPage: NextPage<{
   );
 };
 
-export const getStaticProps: GetStaticProps = async ({ locale }) => {
-  const { data: classrooms } = await getLookupClassrooms(supabase);
+export const getServerSideProps: GetServerSideProps = async ({
+  locale,
+  req,
+}) => {
+  const mysk = await createMySKClient(req);
+  const { data: classrooms } = await getLookupClassrooms(mysk);
 
   return {
     props: {
@@ -160,9 +162,8 @@ export const getStaticProps: GetStaticProps = async ({ locale }) => {
         "common",
         "attendance",
       ])),
-      classrooms,
+      classrooms: classrooms ?? [],
     },
-    revalidate: 300,
   };
 };
 
