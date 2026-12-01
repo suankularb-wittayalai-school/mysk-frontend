@@ -8,18 +8,19 @@ import TooWideCard from "@/components/lookup/TooWideCard";
 import LookupStudentCard from "@/components/lookup/students/LookupStudentCard";
 import StudentActiveFiltersCard from "@/components/lookup/students/StudentActiveFiltersCard";
 import StudentDetailsCard from "@/components/lookup/students/StudentDetailsCard";
+import createMySKClient from "@/utils/backend/mysk/createMySKClient";
 import useMySKClient from "@/utils/backend/mysk/useMySKClient";
 import { getStudentByID } from "@/utils/backend/person/getStudentByID";
 import getStudentsByLookupFilters from "@/utils/backend/person/getStudentsByLookupFilters";
+import { supabase } from "@/utils/supabase-backend";
 import getLocaleString from "@/utils/helpers/getLocaleString";
 import useListDetail from "@/utils/helpers/search/useListDetail";
 import { Breakpoint } from "@/utils/helpers/useBreakpoint";
 import { CustomPage, LangCode } from "@/utils/types/common";
 import { Student, StudentLookupItem } from "@/utils/types/person";
 import { DURATION, SplitLayout } from "@suankularb-components/react";
-import { createPagesServerClient } from "@supabase/auth-helpers-nextjs";
 import { useSupabaseClient } from "@supabase/auth-helpers-react";
-import { GetServerSideProps, NextApiRequest, NextApiResponse } from "next";
+import { GetServerSideProps } from "next";
 import { serverSideTranslations } from "next-i18next/serverSideTranslations";
 import useTranslation from "next-translate/useTranslation";
 import Head from "next/head";
@@ -55,7 +56,12 @@ const SearchStudentsResultsPage: CustomPage<{
     onDetailsClose,
   } = useListDetail<StudentLookupItem, Student>(
     students,
-    (id) => getStudentByID(supabase, mysk, id, { detailed: true }),
+    (id) =>
+      getStudentByID(supabase, mysk, id, {
+        detailed: true,
+        includeContacts: true,
+        includeCheerMedicalRisk: true,
+      }),
     {
       firstByDefault: true,
       initialSelectDelay: DURATION.medium2,
@@ -122,12 +128,9 @@ export const getServerSideProps: GetServerSideProps = async ({
   locale,
   query,
   req,
-  res,
 }) => {
-  const supabase = createPagesServerClient({
-    req: req as NextApiRequest,
-    res: res as NextApiResponse,
-  });
+  const mysk = await createMySKClient(req);
+  if (!mysk.user) return { notFound: true };
 
   const filters = Object.fromEntries(
     Object.entries(query)

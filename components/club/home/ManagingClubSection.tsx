@@ -15,11 +15,9 @@ import getLocaleString from "@/utils/helpers/getLocaleString";
 import { useRouter } from "next/router";
 
 /**
- * A list of joined Clubs with links to Discord and Line.
+ * A list of Clubs the user manages, each linking to its Manage Club page.
  *
  * @param managingClubs An array of Clubs to manage.
- *
- * @returns A `<section>`.
  */
 const ManagingClubSection: FC<{ managingClubs: Club[] }> = ({
   managingClubs,
@@ -36,11 +34,7 @@ const ManagingClubSection: FC<{ managingClubs: Club[] }> = ({
       <Text type="headline-large" element="h2">
         {t("manageClubs.title")}
       </Text>
-      <Columns
-        columns={2}
-        element="li"
-        className="sm:!grid-cols-1 md:!grid-cols-2"
-      >
+      <Columns columns={2} className="sm:!grid-cols-1 md:!grid-cols-2">
         {managingClubs.map((club) => (
           <Card
             key={club.id}
