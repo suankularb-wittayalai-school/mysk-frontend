@@ -10,13 +10,13 @@ import DocumentDetailsCard from "@/components/lookup/document/DocumentDetailsCar
 import LookupDocumentCard from "@/components/lookup/document/LookupDocumentCard";
 import getDocumentsByLookupFilters from "@/utils/backend/document/getDocumentsByLookupFilters";
 import createMySKClient from "@/utils/backend/mysk/createMySKClient";
+import { supabase } from "@/utils/supabase-backend";
 import useListDetail from "@/utils/helpers/search/useListDetail";
 import { Breakpoint } from "@/utils/helpers/useBreakpoint";
 import { CustomPage, LangCode } from "@/utils/types/common";
 import { SchoolDocument, SchoolDocumentType } from "@/utils/types/news";
 import { DURATION, SplitLayout } from "@suankularb-components/react";
-import { createPagesServerClient } from "@supabase/auth-helpers-nextjs";
-import { GetServerSideProps, NextApiRequest, NextApiResponse } from "next";
+import { GetServerSideProps } from "next";
 import { serverSideTranslations } from "next-i18next/serverSideTranslations";
 import useTranslation from "next-translate/useTranslation";
 import Head from "next/head";
@@ -109,13 +109,8 @@ export const getServerSideProps: GetServerSideProps = async ({
   locale,
   query,
   req,
-  res,
 }) => {
   const mysk = await createMySKClient(req);
-  const supabase = createPagesServerClient({
-    req: req as NextApiRequest,
-    res: res as NextApiResponse,
-  });
   if (!mysk.user) return { notFound: true };
 
   const filters = Object.fromEntries([

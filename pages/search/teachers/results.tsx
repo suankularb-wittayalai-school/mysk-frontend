@@ -8,10 +8,12 @@ import TooWideCard from "@/components/lookup/TooWideCard";
 import LookupTeacherCard from "@/components/lookup/teachers/LookupTeacherCard";
 import TeacherActiveFiltersCard from "@/components/lookup/teachers/TeacherActiveFiltersCard";
 import TeacherDetailsCard from "@/components/lookup/teachers/TeacherDetailsCard";
+import createMySKClient from "@/utils/backend/mysk/createMySKClient";
 import useMySKClient from "@/utils/backend/mysk/useMySKClient";
 import { getTeacherByID } from "@/utils/backend/person/getTeacherByID";
 import getTeachersByLookupFilters from "@/utils/backend/person/getTeachersByLookupFilters";
 import getSubjectGroups from "@/utils/backend/subject/getSubjectGroups";
+import { supabase } from "@/utils/supabase-backend";
 import getLocaleString from "@/utils/helpers/getLocaleString";
 import useListDetail from "@/utils/helpers/search/useListDetail";
 import { Breakpoint } from "@/utils/helpers/useBreakpoint";
@@ -19,9 +21,8 @@ import { CustomPage, LangCode } from "@/utils/types/common";
 import { Teacher, TeacherLookupItem } from "@/utils/types/person";
 import { SubjectGroup } from "@/utils/types/subject";
 import { DURATION, SplitLayout } from "@suankularb-components/react";
-import { createPagesServerClient } from "@supabase/auth-helpers-nextjs";
 import { useSupabaseClient } from "@supabase/auth-helpers-react";
-import { GetServerSideProps, NextApiRequest, NextApiResponse } from "next";
+import { GetServerSideProps } from "next";
 import { serverSideTranslations } from "next-i18next/serverSideTranslations";
 import useTranslation from "next-translate/useTranslation";
 import Head from "next/head";
@@ -134,12 +135,9 @@ export const getServerSideProps: GetServerSideProps = async ({
   locale,
   query,
   req,
-  res,
 }) => {
-  const supabase = createPagesServerClient({
-    req: req as NextApiRequest,
-    res: res as NextApiResponse,
-  });
+  const mysk = await createMySKClient(req);
+  if (!mysk.user) return { notFound: true };
 
   const { data: subjectGroups } = await getSubjectGroups(supabase);
 

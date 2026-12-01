@@ -2,6 +2,7 @@ import ClassDetailsCard from "@/components/classes/ClassDetailsCard";
 import PersonAvatar from "@/components/common/PersonAvatar";
 import LookupDetailsDialog from "@/components/lookup/LookupDetailsDialog";
 import getClassroomByID from "@/utils/backend/classroom/getClassroomByID";
+import useMySKClient from "@/utils/backend/mysk/useMySKClient";
 import cn from "@/utils/helpers/cn";
 import useGetVCard from "@/utils/helpers/contact/useGetVCard";
 import getLocaleName from "@/utils/helpers/getLocaleName";
@@ -18,7 +19,6 @@ import {
   MaterialIcon,
   transition,
 } from "@suankularb-components/react";
-import { useSupabaseClient } from "@supabase/auth-helpers-react";
 import { motion } from "framer-motion";
 import { usePlausible } from "next-plausible";
 import useTranslation from "next-translate/useTranslation";
@@ -71,7 +71,7 @@ const PersonHeader: StylableFC<{
     person.role === "teacher" ? person.class_advisor_at : person.classroom
   )?.id;
 
-  const supabase = useSupabaseClient();
+  const mysk = useMySKClient();
   const [classOpen, setClassOpen] = useState(false);
   const [classroom, setClassroom] = useState<Omit<
     Classroom,
@@ -83,7 +83,7 @@ const PersonHeader: StylableFC<{
    */
   async function fetchClassOfPerson() {
     if (!classroomID) return;
-    const { data, error } = await getClassroomByID(supabase, classroomID);
+    const { data, error } = await getClassroomByID(mysk, classroomID);
     if (!error) setClassroom(data);
   }
   useEffect(() => {

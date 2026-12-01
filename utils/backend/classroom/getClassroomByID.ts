@@ -1,116 +1,164 @@
 // Imports
+import getCurrentAcademicYear from "@/utils/helpers/getCurrentAcademicYear";
 import logError from "@/utils/helpers/logError";
-import mergeDBLocales from "@/utils/helpers/mergeDBLocales";
-import { BackendReturn, DatabaseClient } from "@/utils/types/backend";
+import { APIClassroom, APICompactClassroom } from "@/utils/types/api/classroom";
+import { APIStudent } from "@/utils/types/api/person";
+import { BackendReturn } from "@/utils/types/backend";
 import { Classroom } from "@/utils/types/classroom";
-import { pick, unique } from "radash";
+import { MySKClient } from "@/utils/types/fetch";
+import { UserRole } from "@/utils/types/person";
+import { sift, sort, unique } from "radash";
 
 /**
- * Retrieves a Classroom by its ID from the Supabase database.
+ * Retrieves a Classroom by its ID.
  *
- * @param supabase The Supabase client to use.
+ * @param mysk The MySK Client to use.
  * @param id The ID of the Classroom to retrieve.
+ *
+ * @param options Options.
+ * @param options.includeStudents Whether to include the Students in the Classroom.
  *
  * @returns A Backend Return of the Classroom.
  */
 export default async function getClassroomByID(
-  supabase: DatabaseClient,
+  mysk: MySKClient,
   id: string,
   options?: Partial<{ includeStudents?: boolean }>,
 ): Promise<BackendReturn<Classroom>> {
-  let query = supabase.from("classrooms").select(
-    `id,
-    number, 
-    main_room,
-    classroom_advisors!inner(
-      teachers!inner(
-        id,
-        subject_groups(id, name_en, name_th),
-        people(
-          first_name_en,
-          first_name_th,
-          middle_name_en,
-          middle_name_th,
-          last_name_en,
-          last_name_th,
-          profile
-        )
-      )
-    ),
-    classroom_students(
-      class_no,
-      students!inner(
-        id,
-        people!inner(
-          first_name_en,
-          first_name_th,
-          middle_name_en,
-          middle_name_th,
-          last_name_en,
-          last_name_th,
-          nickname_en,
-          nickname_th,
-          profile
-        )
-      )
-    ),
-    classroom_contacts(contacts!inner(*)),
-    year`,
+  const ownClassroomID =
+    mysk.person?.role === UserRole.student ? mysk.person.classroom?.id : null;
+  const canReadFull = Boolean(
+    mysk.user?.is_admin ||
+    (mysk.user && mysk.user.role !== UserRole.student) ||
+    ownClassroomID === id,
   );
 
-  // Blank out Students if not requested
-  if (options?.includeStudents)
-    query = query.order("class_no", { foreignTable: "classroom_students" });
-  else query = query.eq("classroom_students.id", 0);
+  async function fetchCompactClassroom(): Promise<BackendReturn<APIClassroom>> {
+    const { data, error } = await mysk.fetch<APICompactClassroom>(
+      `/v1/classrooms/${id}`,
+      { query: { fetch_level: "compact" } },
+    );
 
-  const { data, error } = await query
-    .eq("id", id)
-    .limit(1)
-    .order("id")
-    .single();
+    if (error || !data) {
+      logError("getClassroomByID (compact)", error);
+      return { data: null, error: error };
+    }
 
-  if (error) {
-    logError("getClassroomByID", error);
-    return { data: null, error };
+    return {
+      data: {
+        ...data,
+        year: getCurrentAcademicYear(),
+        class_advisor: [],
+        contacts: [],
+      },
+      error: null,
+    };
   }
 
-  const classroom: Classroom = {
-    ...pick(data!, ["id", "number", "main_room", "year"]),
-    class_advisors: unique(
-      data!.classroom_advisors?.map((advisor) => {
-        const teacher = advisor.teachers!;
+  let resolvedClassroom: APIClassroom;
+
+  if (canReadFull) {
+    const { data, error } = await mysk.fetch<APIClassroom>(
+      `/v1/classrooms/${id}`,
+      {
+        query: {
+          fetch_level: "default",
+          descendant_fetch_level: "default",
+        },
+      },
+    );
+
+    if (error || !data) {
+      logError("getClassroomByID", error);
+      return { data: null, error: error };
+    }
+
+    resolvedClassroom = data;
+  } else {
+    const compact = await fetchCompactClassroom();
+    if (compact.error || !compact.data) {
+      return { data: null, error: compact.error };
+    }
+    resolvedClassroom = compact.data;
+  }
+
+  let students: Classroom["students"] = [];
+
+  if (options?.includeStudents) {
+    const { data: apiStudents, error: apiStudentsError } = await mysk.fetch<
+      APIStudent[]
+    >("/v1/students", {
+      query: {
+        fetch_level: "default",
+        descendant_fetch_level: "compact",
+        filter: { data: { classroom_id: id } },
+        pagination: { p: 1, size: 200 },
+      },
+    });
+
+    if (apiStudentsError || !apiStudents) {
+      logError("getClassroomByID (students)", apiStudentsError);
+      return { data: null, error: apiStudentsError };
+    }
+
+    students = sort(
+      sift(
+        apiStudents.map((student) => ({
+          id: student.id,
+          first_name: student.person.first_name,
+          middle_name: student.person.middle_name,
+          last_name: student.person.last_name,
+          nickname: student.person.nickname,
+          profile: student.person.profile ?? null,
+          class_no: student.class_no ?? 0,
+        })),
+      ),
+      (student) => student.class_no,
+    );
+  }
+
+  const classAdvisors: Classroom["class_advisors"] = unique(
+    sift(
+      resolvedClassroom.class_advisor.map((teacher) => {
+        if (!teacher.person || !teacher.subject_group) return null;
+
         return {
           id: teacher.id,
-          first_name: mergeDBLocales(teacher.people, "first_name"),
-          last_name: mergeDBLocales(teacher.people, "last_name"),
-          middle_name: mergeDBLocales(teacher.people, "middle_name"),
+          first_name: teacher.person.first_name,
+          middle_name: teacher.person.middle_name,
+          last_name: teacher.person.last_name,
+          profile: teacher.person.profile ?? null,
           subject_group: {
-            id: teacher.subject_groups?.id ?? 0,
-            name: mergeDBLocales(teacher.subject_groups, "name"),
+            id: teacher.subject_group.id,
+            name: teacher.subject_group.name,
           },
-          profile: teacher.people!.profile,
         };
       }),
-      (teacher) => teacher.id,
     ),
-    contacts: data!.classroom_contacts?.map((classroomContact) => {
-      const contact = classroomContact.contacts!;
-      return {
-        name: mergeDBLocales(contact, "name"),
-        ...contact,
-      };
-    }),
-    students: options?.includeStudents
-      ? data!.classroom_students?.map(({ class_no, students }) => ({
-          id: students!.id,
-          first_name: mergeDBLocales(students!.people, "first_name"),
-          middle_name: mergeDBLocales(students!.people, "middle_name"),
-          last_name: mergeDBLocales(students!.people, "last_name"),
-          nickname: mergeDBLocales(students!.people, "nickname"),
-          profile: students!.people!.profile,
-          class_no: class_no,
-        }))
-      : [],
+    (teacher) => teacher.id,
+  );
+
+  const classroom: Classroom = {
+    id: resolvedClassroom.id,
+    number: resolvedClassroom.number,
+    main_room: resolvedClassroom.main_room,
+    year: resolvedClassroom.year,
+    class_advisors: classAdvisors,
+    contacts: resolvedClassroom.contacts.map((contact) => ({
+      id: contact.id,
+      name: contact.name
+        ? {
+            th: contact.name.th ?? "",
+            "en-US": contact.name["en-US"] ?? null,
+          }
+        : null,
+      type: contact.type,
+      value: contact.value,
+      include_parents: null,
+      include_students: null,
+      include_teachers: null,
+    })),
+    students,
     subjects: [],
   };
 
