@@ -15,7 +15,7 @@ export type APIPerson = {
   allergies: string[];
   shirt_size: ShirtSize | null;
   pants_size: string | null;
-  profile?: string | null;
+  profile: string | null;
 };
 
 /**

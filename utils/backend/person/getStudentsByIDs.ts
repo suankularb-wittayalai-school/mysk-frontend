@@ -143,7 +143,6 @@ export async function getStudentsByIDs(
           }
         : { classroom: null, class_no: null }),
       profile: student!.people?.profile ?? null,
-      profile_url: student!.people?.profile ?? null,
       chosen_elective:
         (options?.includeChosenElective && studentElectiveMap[student!.id]) ||
         null,

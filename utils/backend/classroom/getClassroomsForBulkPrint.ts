@@ -188,7 +188,6 @@ export default async function getClassroomsForBulkPrint(
           certificates: [],
           chosen_elective: electivesMap[student.id] || null,
           profile: student.people?.profile || null,
-          profile_url: student.people?.profile || null,
         };
       }),
       (student) => student.class_no,
