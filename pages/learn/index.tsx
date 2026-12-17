@@ -166,7 +166,7 @@ export const getServerSideProps: GetServerSideProps = async ({
     { data: inEnrollmentPeriod },
     { data: availableElectives },
   ] = await Promise.all([
-    await getBirthdayBoysOfClassroom(supabase, mysk, classroom.id),
+    await getBirthdayBoysOfClassroom(mysk, classroom.id),
     await getClassSchedule(supabase, mysk, classroom.id),
     await getClassroomSubjectsOfClass(supabase, classroom.id),
     await getCheerStaffs(supabase),
