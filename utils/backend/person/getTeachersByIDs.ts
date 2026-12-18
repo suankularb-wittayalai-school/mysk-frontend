@@ -56,7 +56,6 @@ export async function getTeachersByIDs(
     contacts: [],
     allergies: options?.detailed ? teacher.person.allergies : null,
     profile: teacher.person.profile ?? null,
-    profile_url: teacher.person.profile ?? null,
     citizen_id: null,
     shirt_size: options?.detailed ? teacher.person.shirt_size : null,
     subject_group: {

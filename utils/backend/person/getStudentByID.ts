@@ -180,8 +180,7 @@ export async function getStudentByID(
     })),
     certificates: certificates,
     chosen_elective: chosenElective,
-    profile: null,
-    profile_url: data.person.profile ?? null,
+    profile: data.person.profile ?? null,
     ...(options?.detailed
       ? {
           allergies: data.person.allergies,

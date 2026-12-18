@@ -127,7 +127,6 @@ export async function getTeacherByID(
       : [],
     allergies: options?.detailed ? data.person.allergies : null,
     profile: data.person.profile ?? null,
-    profile_url: data.person.profile ?? null,
     citizen_id: null,
     shirt_size: options?.detailed ? data.person.shirt_size : null,
     subject_group: {
